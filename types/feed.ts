@@ -7,4 +7,6 @@ export type FeedWish = Wish & {
 wish_cheers: {
   user_id: string;
 }[];
+isOwner: boolean;
+hasCopied: boolean;
 };

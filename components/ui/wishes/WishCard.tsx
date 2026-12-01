@@ -151,6 +151,16 @@ async function handleShare() {
     return (
     <div className="border rounded-lg p-4 space-y-3">
 
+{wish.imageUrl && (
+  <img
+    src={wish.imageUrl}
+    alt={wish.title}
+    loading="lazy"
+    decoding="async"
+    className="w-full max-h-[420px] object-contain rounded-lg"
+  />
+)}
+
       {!ui.editing ? (
         <WishContent 
     title={title}

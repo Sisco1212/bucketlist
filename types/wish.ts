@@ -1,3 +1,4 @@
+
 import type { ActionState } from "./auth";
 import type { WishStatus } from "@/lib/constants/wish-status";
 
@@ -11,14 +12,16 @@ export interface Wish {
   user_id: string;
   title: string;
   description: string | null;
-  status:WishStatus;
+  status: WishStatus;
   created_at: string;
   updated_at: string;
   is_public: boolean;
   copied_from: string | null;
+  image_path: string | null;
+  imageUrl: string | null;
   original: {
-  profiles: {
-    username: string;
-  };
-} | null;
+    profiles: {
+      username: string;
+    };
+  } | null;
 }
