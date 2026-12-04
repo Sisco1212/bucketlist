@@ -6,6 +6,7 @@ import { addWishImageUrls } from "./wish-images";
 export async function getWishes() {
   noStore();
 
+
   const supabase = await createSupabaseServerClient();
 
   const {
