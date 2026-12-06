@@ -1,35 +1,23 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { createWish } from "@/actions/wishes";
+import type { WishState } from "@/types/wish";
 
-type WishEditFormProps = {
-  title: string;
-  description: string;
-  imageUrl: string | null;
-  updating: boolean;
-  deleting: boolean;
-  onTitleChange: (value: string) => void;
-  onDescriptionChange: (value: string) => void;
-  onSave: (image: File | null, removeImage: boolean) => void;
-  onCancel: () => void;
+const initialState: WishState = {
+  success: false,
+  message: "",
 };
 
-const WishEditForm = ({
-  title,
-  description,
-  imageUrl,
-  updating,
-  deleting,
-  onTitleChange,
-  onDescriptionChange,
-  onSave,
-  onCancel,
-}: WishEditFormProps) => {
+const WishForm = () => {
+  const [state, formAction, isPending] = useActionState(
+    createWish,
+    initialState
+  );
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [removeImage, setRemoveImage] = useState(false);
   const [imageError, setImageError] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (!selectedImage) {
@@ -43,139 +31,147 @@ const WishEditForm = ({
     return () => URL.revokeObjectURL(url);
   }, [selectedImage]);
 
+  useEffect(() => {
+    if (!state.success) return;
+
+    formRef.current?.reset();
+    setSelectedImage(null);
+    setImageError("");
+  }, [state]);
+
   const handleImageChange = (
-    e: React.ChangeEvent<HTMLInputElement>
+    event: React.ChangeEvent<HTMLInputElement>
   ) => {
-    const file = e.target.files?.[0];
+    const file = event.target.files?.[0];
 
-    if (!file) return;
+    if (!file) {
+      setSelectedImage(null);
+      setImageError("");
+      return;
+    }
 
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
+      setSelectedImage(null);
       setImageError("Only JPEG, PNG and WebP images are allowed.");
-      e.target.value = "";
+      event.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setImageError("Image must be smaller than 5MB.");
-      e.target.value = "";
+      setSelectedImage(null);
+      setImageError("Image must not exceed 5MB.");
+      event.target.value = "";
       return;
     }
 
     setImageError("");
     setSelectedImage(file);
-    setRemoveImage(false);
   };
 
-  const handleRemoveImage = () => {
+  const clearImage = () => {
     setSelectedImage(null);
-    setRemoveImage(true);
     setImageError("");
-  };
 
-  const handleCancelImageRemoval = () => {
-    setRemoveImage(false);
+    const imageInput = formRef.current?.elements.namedItem("image");
+    if (imageInput instanceof HTMLInputElement) {
+      imageInput.value = "";
+    }
   };
 
   return (
-    <div className="space-y-4">
-      <input
-        value={title}
-        onChange={(e) => onTitleChange(e.target.value)}
-        placeholder="Wish title"
-        disabled={updating || deleting}
-      />
+    <form
+      ref={formRef}
+      action={formAction}
+      className="space-y-4"
+    >
+      <div className="space-y-2">
+        <input
+          name="title"
+          type="text"
+          placeholder="Wish title"
+          maxLength={100}
+          required
+          disabled={isPending}
+          aria-invalid={!!state.errors?.title}
+          className="w-full border rounded px-3 py-2"
+        />
+        {state.errors?.title && (
+          <p className="text-sm text-red-500">
+            {state.errors.title[0]}
+          </p>
+        )}
+      </div>
 
-      <textarea
-        value={description}
-        onChange={(e) => onDescriptionChange(e.target.value)}
-        placeholder="Description"
-        disabled={updating || deleting}
-      />
+      <div className="space-y-2">
+        <textarea
+          name="description"
+          placeholder="Description"
+          maxLength={500}
+          disabled={isPending}
+          aria-invalid={!!state.errors?.description}
+          className="w-full border rounded px-3 py-2"
+        />
+        {state.errors?.description && (
+          <p className="text-sm text-red-500">
+            {state.errors.description[0]}
+          </p>
+        )}
+      </div>
 
-      {/* Current or selected image */}
-      {(previewUrl || (imageUrl && !removeImage)) && (
+      {previewUrl && (
         <div className="space-y-2">
           <img
-            src={previewUrl ?? imageUrl ?? ""}
-            alt="Wish preview"
+            src={previewUrl}
+            alt="Selected wish preview"
             className="w-full max-h-[300px] object-contain rounded-lg"
           />
-
           <button
             type="button"
-            disabled={updating || deleting}
-            onClick={handleRemoveImage}
+            disabled={isPending}
+            onClick={clearImage}
           >
             Remove image
           </button>
         </div>
       )}
 
-      {removeImage && (
-        <div className="space-y-2">
-          <p className="text-sm text-gray-500">
-            The current image will be removed when you save.
-          </p>
-
-          <button
-            type="button"
-            disabled={updating || deleting}
-            onClick={handleCancelImageRemoval}
-          >
-            Keep existing image
-          </button>
-        </div>
-      )}
-
-      {/* Image selection */}
       <div className="space-y-2">
-        <label htmlFor="wish-image">
-          {imageUrl || selectedImage
-            ? "Choose a different image"
-            : "Add an image"}
-        </label>
-
+        <label htmlFor="wish-image">Add an image</label>
         <input
           id="wish-image"
+          name="image"
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          disabled={updating || deleting}
+          disabled={isPending}
           onChange={handleImageChange}
         />
-
         {imageError && (
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-red-500" role="alert">
             {imageError}
           </p>
         )}
       </div>
 
-      <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={updating || deleting || !!imageError}
-          onClick={() => onSave(selectedImage, removeImage)}
-        >
-          {updating ? "Saving..." : "Save"}
-        </button>
+      <button
+        type="submit"
+        disabled={isPending || !!imageError}
+        className="bg-blue-500 text-white py-2 px-4 rounded disabled:opacity-50"
+      >
+        {isPending ? "Creating wish..." : "Create wish"}
+      </button>
 
-        <button
-          type="button"
-          disabled={updating}
-          onClick={onCancel}
+      {state.message && (
+        <p
+          className={state.success ? "text-green-600" : "text-red-500"}
+          role={state.success ? "status" : "alert"}
         >
-          Cancel
-        </button>
-      </div>
-    </div>
+          {state.message}
+        </p>
+      )}
+    </form>
   );
 };
 
-export default WishEditForm;
+export default WishForm;
