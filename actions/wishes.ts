@@ -304,18 +304,47 @@ export async function deleteWish(id: string) {
 }
 
 
-export async function updateWish(data: {
-  id: string;
-  title: string;
-  description: string;
-}) {
-  const validatedFields = updateWishSchema.safeParse(data);
+export async function updateWish(formData: FormData) {
+  const imageValue = formData.get("image");
+
+  const image =
+    imageValue instanceof File && imageValue.size > 0
+      ? imageValue
+      : null;
+
+  const removeImage = formData.get("removeImage") === "true";
+
+  const validatedFields = updateWishSchema.safeParse({
+    id: formData.get("id"),
+    title: formData.get("title"),
+    description: formData.get("description"),
+  });
 
   if (!validatedFields.success) {
     return {
       success: false,
       message: "Please fix the errors.",
       errors: validatedFields.error.flatten().fieldErrors,
+    };
+  }
+
+  const allowedTypes: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+  };
+
+  if (image && !allowedTypes[image.type]) {
+    return {
+      success: false,
+      message: "Please upload a JPEG, PNG, or WebP image.",
+    };
+  }
+
+  if (image && image.size > 5 * 1024 * 1024) {
+    return {
+      success: false,
+      message: "Image size cannot exceed 5MB.",
     };
   }
 
@@ -334,29 +363,107 @@ export async function updateWish(data: {
 
   const { id, title, description } = validatedFields.data;
 
-  const { error } = await supabase
+  // 1. Retrieve the existing wish and verify ownership.
+  const { data: wish, error: fetchError } = await supabase
+    .from("wishes")
+    .select("id, image_path")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (fetchError || !wish) {
+    console.error("Wish lookup error:", fetchError);
+
+    return {
+      success: false,
+      message: "Wish not found.",
+    };
+  }
+
+  const oldImagePath = wish.image_path;
+  let newImagePath: string | null = null;
+
+  // 2. Upload a replacement image if one was selected.
+  if (image) {
+    const extension = allowedTypes[image.type];
+
+    newImagePath = `${user.id}/${id}/${crypto.randomUUID()}.${extension}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("bucketlist-images")
+      .upload(newImagePath, image, {
+        contentType: image.type,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      console.error("Image upload error:", uploadError);
+
+      return {
+        success: false,
+        message: "Image upload failed. Please try again.",
+      };
+    }
+  }
+
+  // 3. Determine which image path should be saved.
+  const imagePathToSave = image
+    ? newImagePath
+    : removeImage
+      ? null
+      : oldImagePath;
+
+  // 4. Update the wish.
+  const { error: updateError } = await supabase
     .from("wishes")
     .update({
       title,
       description,
+      image_path: imagePathToSave,
     })
     .eq("id", id)
     .eq("user_id", user.id);
 
-  if (error) {
+  if (updateError) {
+    console.error("Wish update error:", updateError);
+
+    // Remove the newly uploaded image if the database update fails.
+    if (newImagePath) {
+      const { error: cleanupError } = await supabase.storage
+        .from("bucketlist-images")
+        .remove([newImagePath]);
+
+      if (cleanupError) {
+        console.error("Image cleanup error:", cleanupError);
+      }
+    }
+
     return {
       success: false,
-      message: "Failed to update wish.",
+      message: "Failed to update wish. Please try again.",
     };
   }
 
+  // 5. Remove the previous image only after the database update succeeds.
+  if (oldImagePath && (image || removeImage)) {
+    const { error: removeError } = await supabase.storage
+      .from("bucketlist-images")
+      .remove([oldImagePath]);
+
+    if (removeError) {
+      console.error("Old image cleanup error:", removeError);
+    }
+  }
+
   revalidatePath("/my-bucket");
+  revalidatePath("/feed");
 
   return {
     success: true,
     message: "Wish updated successfully!",
   };
 }
+
 
 export async function shareWish(
   wishId: string,

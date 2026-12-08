@@ -30,32 +30,45 @@ const [description, setDescription] = useState(
 
 const [isPublic, setIsPublic] = useState(wish.is_public);
 
-const handleSave = async () => {
- setUi((prev) => ({
-         ...prev,
-         updating: true,
-       }));
-   
-       try {
-         const result = await updateWish({
-           id: wish.id,
-           title,
-           description,
-         });
-   
-         if (result.success) {
-           setUi((prev) => ({
-             ...prev,
-             editing: false,
-           }));
-         }
-       } finally {
-         setUi((prev) => ({
-           ...prev,
-           updating: false,
-         }));
-       }
-}
+const handleSave = async (
+  image: File | null,
+  removeImage: boolean
+) => {
+  setUi((prev) => ({
+    ...prev,
+    updating: true,
+  }));
+
+  const formData = new FormData();
+
+  formData.append("id", wish.id);
+  formData.append("title", title);
+  formData.append("description", description);
+  formData.append("removeImage", String(removeImage));
+
+  if (image) {
+    formData.append("image", image);
+  }
+
+  try {
+    const result = await updateWish(formData);
+
+    if (result.success) {
+      setUi((prev) => ({
+        ...prev,
+        editing: false,
+      }));
+    } else {
+      console.error(result.message);
+    }
+  } finally {
+    setUi((prev) => ({
+      ...prev,
+      updating: false,
+    }));
+  }
+};
+
 
 const handleCancel = () => { 
  setTitle(wish.title);
@@ -172,15 +185,17 @@ console.log(wish);
         />
 ) : (
   <WishEditForm
-     title={title}
-    description={description}
-    updating={ui.updating}
-    deleting={ui.deleting}
-    onTitleChange={setTitle}
-    onDescriptionChange={setDescription}
-    onSave={handleSave}
-    onCancel={handleCancel}
-  />
+  title={title}
+  description={description}
+  imageUrl={wish.imageUrl}
+  updating={ui.updating}
+  deleting={ui.deleting}
+  onTitleChange={setTitle}
+  onDescriptionChange={setDescription}
+  onSave={handleSave}
+  onCancel={handleCancel}
+/>
+
 )}
 
 <WishStatusSelect
