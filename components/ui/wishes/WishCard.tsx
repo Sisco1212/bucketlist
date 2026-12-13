@@ -168,7 +168,7 @@ console.log(wish);
     return (
     <div className="border rounded-lg p-4 space-y-3">
 
-{wish.imageUrl && (
+{!ui.editing && wish.imageUrl && (
   <img
     src={wish.imageUrl}
     alt={wish.title}

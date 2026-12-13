@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useId } from "react";
 import { createWish } from "@/actions/wishes";
 import type { WishState } from "@/types/wish";
 
@@ -18,6 +18,7 @@ const WishForm = () => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [imageError, setImageError] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
+  const imageInputId = useId();
 
   useEffect(() => {
     if (!selectedImage) {
@@ -138,9 +139,9 @@ const WishForm = () => {
       )}
 
       <div className="space-y-2">
-        <label htmlFor="wish-image">Add an image</label>
+        <label htmlFor={imageInputId}>Add an image</label>
         <input
-          id="wish-image"
+          id={imageInputId}
           name="image"
           type="file"
           accept="image/jpeg,image/png,image/webp"

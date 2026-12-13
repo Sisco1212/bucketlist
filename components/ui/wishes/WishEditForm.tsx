@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 
 type WishEditFormProps = {
   title: string;
@@ -30,6 +30,7 @@ const WishEditForm = ({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
   const [imageError, setImageError] = useState("");
+  const imageInputId = useId();
 
   useEffect(() => {
     if (!selectedImage) {
@@ -100,10 +101,10 @@ const WishEditForm = ({
       />
 
       {/* Current or selected image */}
-      {(previewUrl || (imageUrl && !removeImage)) && (
+      {!removeImage && (previewUrl || (imageUrl && !removeImage)) && (
         <div className="space-y-2">
           <img
-            src={previewUrl ?? imageUrl ?? ""}
+            src={previewUrl || imageUrl || ""}
             alt="Wish preview"
             className="w-full max-h-[300px] object-contain rounded-lg"
           />
@@ -136,14 +137,14 @@ const WishEditForm = ({
 
       {/* Image selection */}
       <div className="space-y-2">
-        <label htmlFor="wish-image">
+        <label htmlFor={imageInputId}>
           {imageUrl || selectedImage
             ? "Choose a different image"
             : "Add an image"}
         </label>
 
         <input
-          id="wish-image"
+          id={imageInputId}
           type="file"
           accept="image/jpeg,image/png,image/webp"
           disabled={updating || deleting}
