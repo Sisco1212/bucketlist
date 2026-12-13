@@ -19,8 +19,9 @@ export async function getPublicWishes(
       )
     `)
     .eq("is_public", true)
-    .order("created_at", {
+    .order("published_at", {
       ascending: false,
+      nullsFirst: false,
     });
 
   if (error) {

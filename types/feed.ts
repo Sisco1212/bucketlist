@@ -9,4 +9,5 @@ wish_cheers: {
 }[];
 isOwner: boolean;
 hasCopied: boolean;
+inspiredBy: string | null;
 };

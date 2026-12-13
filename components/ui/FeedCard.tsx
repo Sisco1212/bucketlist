@@ -111,6 +111,14 @@ export default function FeedCard({
 
       <p>{wish.status}</p>
 
+      {wish.inspiredBy && (
+        <p className="text-sm italic text-gray-500">
+          Inspired by @{wish.inspiredBy}
+        </p>
+      )
+
+      }
+
       <p>Cheers: {cheerCount}</p>
 
       <p>

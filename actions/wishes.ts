@@ -498,6 +498,9 @@ if (!validated.success) {
     .from("wishes")
     .update({
       is_public: isPublic,
+      published_at: isPublic
+      ? new Date().toISOString()
+      : null,
     })
     .eq("id", wishId)
     .eq("user_id", user.id);
