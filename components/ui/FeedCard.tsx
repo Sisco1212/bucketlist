@@ -4,6 +4,7 @@
 import type { FeedWish } from "@/types/feed";
 import { useState } from "react";
 import { toggleWishCheer, copyWish } from "@/actions/wishes";
+import Link from "next/link";
 
 type FeedCardProps = {
   wish: FeedWish;
@@ -97,9 +98,26 @@ export default function FeedCard({
         />
       )}
 
-      <p className="text-sm text-gray-500">
-        @{wish.profiles.username}
-      </p>
+      {wish.profiles && (
+  <Link
+    href={`/profile/${encodeURIComponent(wish.profiles.username)}`}
+    className="flex items-center gap-3 w-fit"
+  >
+    {wish.profiles.avatarUrl ? (
+      <img
+        src={wish.profiles.avatarUrl}
+        alt=""
+        className="h-9 w-9 rounded-full object-cover"
+      />
+    ) : (
+      <span className="h-9 w-9 rounded-full bg-gray-200 flex items-center justify-center font-semibold">
+        {wish.profiles.username.charAt(0).toUpperCase()}
+      </span>
+    )}
+
+    <span>@{wish.profiles.username}</span>
+  </Link>
+)}
 
       <h2 className="text-xl font-semibold">
         {wish.title}

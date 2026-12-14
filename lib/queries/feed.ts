@@ -12,8 +12,9 @@ export async function getPublicWishes(
     .select(`
       *,
       profiles (
-        username
-      ),
+  username,
+  avatar_path
+),
       wish_cheers (
         user_id
       )
@@ -37,6 +38,20 @@ export async function getPublicWishes(
     safeWishes
   );
 
+   const wishesWithProfileImages = wishesWithImageUrls.map((wish) => ({
+  ...wish,
+  profiles: wish.profiles
+    ? {
+        ...wish.profiles,
+        avatarUrl: wish.profiles.avatar_path
+          ? supabase.storage
+              .from("profile-pictures.")
+              .getPublicUrl(wish.profiles.avatar_path).data.publicUrl
+          : null,
+      }
+    : null,
+}));
+
   let copiedIdsByUser = new Set();
 
   if (currentUserId) {
@@ -57,7 +72,7 @@ export async function getPublicWishes(
     .filter(Boolean);
 
   if (copiedIds.length === 0) {
-    return wishesWithImageUrls.map((wish) => ({
+    return wishesWithProfileImages.map((wish) => ({
       ...wish,
       hasCopied: copiedIdsByUser.has(wish.id),
       isOwner: wish.user_id === currentUserId,
@@ -71,7 +86,8 @@ export async function getPublicWishes(
       .select(`
         id,
         profiles (
-          username
+          username,
+          avatar_path
         )
       `)
       .in("id", copiedIds) as {
@@ -87,7 +103,7 @@ export async function getPublicWishes(
 if (originalsError) {
   console.error(originalsError);
 
-  return wishesWithImageUrls.map((wish) => ({
+  return wishesWithProfileImages.map((wish) => ({
     ...wish,
     hasCopied: copiedIdsByUser.has(wish.id),
     isOwner: wish.user_id === currentUserId,
@@ -102,7 +118,7 @@ if (originalsError) {
     ])
   );
 
-  return wishesWithImageUrls.map((wish) => ({
+  return wishesWithProfileImages.map((wish) => ({
     ...wish,
     hasCopied: copiedIdsByUser.has(wish.id),
     isOwner: wish.user_id === currentUserId,
@@ -110,4 +126,6 @@ if (originalsError) {
       ? originalMap.get(wish.copied_from) ?? null
       : null,
   }));
+
+  
 }
